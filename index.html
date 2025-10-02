@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NS-CSC 221 Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-start sm:justify-center p-4">
+
+  <!-- Welcome Page -->
+  <div id="welcome" class="text-center bg-white shadow-lg p-6 sm:p-8 rounded-lg w-full max-w-md">
+    <h1 class="text-xl sm:text-2xl font-bold mb-4">🎓 Welcome to NS-CSC 222 Quiz</h1>
+    <p class="mb-6 text-gray-600 text-sm sm:text-base">Select how many questions you want to attempt:</p>
+    <div class="space-y-3">
+      <button onclick="startQuiz(10)" class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">10 Questions</button>
+      <button onclick="startQuiz(25)" class="w-full bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">25 Questions</button>
+      <button onclick="startQuiz(50)" class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">50 Questions</button>
+      <button onclick="startQuiz(75)" class="w-full bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700">75 Questions</button>
+      <button onclick="startQuiz(100)" class="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">100 Questions</button>
+    </div>
+  </div>
+
+  <!-- Quiz Page -->
+  <div id="quiz" class="hidden w-full max-w-2xl mx-auto p-4 sm:p-6">
+    <div id="card"></div>
+    <div class="mt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <button id="prevBtn" onclick="prevQuestion()" class="bg-gray-300 px-4 py-2 rounded disabled:opacity-50 w-full sm:w-auto">Previous</button>
+      <span id="progress" class="text-gray-600 text-sm sm:text-base"></span>
+      <div class="flex gap-2 w-full sm:w-auto">
+        <button id="nextBtn" onclick="nextQuestion()" class="bg-blue-600 text-white px-4 py-2 rounded w-full sm:w-auto">Next</button>
+        <button id="submitBtn" onclick="submitQuiz()" class="hidden bg-green-600 text-white px-4 py-2 rounded w-full sm:w-auto">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Page -->
+  <div id="resultPage" class="hidden text-center bg-white shadow-lg p-6 sm:p-8 rounded-lg w-full max-w-md">
+    <h2 id="resultMessage" class="text-xl sm:text-2xl font-bold mb-4"></h2>
+    <p id="scoreText" class="text-sm sm:text-lg text-gray-700 mb-6"></p>
+    <button onclick="goHome()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">🏠 Home</button>
+  </div>
+
+  <script>
+const allQuestions = [
+  { q: "Numerical computation is mainly concerned with:", options: ["Exact symbolic solutions", "Approximate solutions using numerical methods", "Verbal reasoning", "Only hardware computations"], answer: 1 },
+  { q: "Which of the following is a source of numerical error?", options: ["Round-off error", "Truncation error", "Human input error", "All of the above"], answer: 3 },
+  { q: "The difference between exact value and approximate value is called:", options: ["Accuracy", "Error", "Precision", "Stability"], answer: 1 },
+  { q: "Which of the following is an iterative method?", options: ["Gaussian Elimination", "Bisection Method", "Cramer’s Rule", "Direct Substitution"], answer: 1 },
+  { q: "In numerical computation, precision refers to:", options: ["Number of correct digits in a result", "Speed of calculation", "Method of approximation", "Stability of algorithm"], answer: 0 },
+  { q: "Truncation error arises due to:", options: ["Using finite steps in infinite process", "Keyboard mistakes", "Wrong algorithm", "Poor hardware"], answer: 0 },
+  { q: "Round-off error is introduced due to:", options: ["Limited digits used in computation", "Wrong formula", "Human negligence", "Algorithm failure"], answer: 0 },
+  { q: "Which of these methods can be used to find roots of equations?", options: ["Bisection", "Newton-Raphson", "Secant", "All of the above"], answer: 3 },
+  { q: "Bisection method works on the principle of:", options: ["Halving the interval repeatedly", "Differentiation", "Integration", "Elimination"], answer: 0 },
+  { q: "Newton-Raphson method requires:", options: ["Derivative of the function", "Only function value", "Integration", "No computation"], answer: 0 },
+  { q: "Which root-finding method converges fastest?", options: ["Bisection", "Secant", "Newton-Raphson", "Iteration"], answer: 2 },
+  { q: "The secant method is similar to:", options: ["Bisection", "False position method", "Newton-Raphson without derivative", "Cramer’s rule"], answer: 2 },
+  { q: "An ill-conditioned system is:", options: ["Stable", "Sensitive to small changes", "Independent of input", "Easy to solve"], answer: 1 },
+  { q: "Gaussian elimination is used for:", options: ["Integration", "Differentiation", "Solving linear equations", "Finding roots"], answer: 2 },
+  { q: "LU decomposition is used in solving:", options: ["Nonlinear equations", "Linear equations", "Ordinary differential equations", "Probability problems"], answer: 1 },
+  { q: "Interpolation is used to:", options: ["Estimate values within data range", "Predict outside data", "Differentiate functions", "Round numbers"], answer: 0 },
+  { q: "Extrapolation is:", options: ["Finding values beyond given data", "Interpolation within data", "Differentiation", "Truncation"], answer: 0 },
+  { q: "Newton’s forward difference formula is used for:", options: ["Interpolation", "Differentiation", "Integration", "Error analysis"], answer: 0 },
+  { q: "Lagrange interpolation is used when:", options: ["Points are equally spaced", "Points are unequally spaced", "No data available", "Equations are linear"], answer: 1 },
+  { q: "Numerical integration means:", options: ["Finding exact integral", "Approximate value of integral", "Differentiation", "Equation solving"], answer: 1 },
+
+  { q: "Trapezoidal rule is used in:", options: ["Differentiation", "Integration", "Root finding", "Matrix inversion"], answer: 1 },
+  { q: "Simpson’s rule is based on:", options: ["Linear interpolation", "Quadratic interpolation", "Cubic interpolation", "Truncation"], answer: 1 },
+  { q: "Which method is more accurate for integration?", options: ["Trapezoidal", "Simpson’s 1/3 rule", "Midpoint rule", "Rectangular rule"], answer: 1 },
+  { q: "Euler’s method is used for solving:", options: ["Algebraic equations", "Ordinary differential equations", "Partial differential equations", "Interpolation"], answer: 1 },
+  { q: "The improved Euler method is also called:", options: ["Runge-Kutta 2nd order", "Trapezoidal method", "Secant method", "False position"], answer: 0 },
+  { q: "Runge-Kutta methods are mainly used for:", options: ["Numerical differentiation", "Solving ODEs", "Integration", "Root finding"], answer: 1 },
+  { q: "The order of accuracy of classical Runge-Kutta method is:", options: ["1st", "2nd", "3rd", "4th"], answer: 3 },
+  { q: "Taylor series method is applied in:", options: ["Integration", "Solving ODEs", "Matrix factorization", "Eigenvalue problems"], answer: 1 },
+  { q: "Numerical differentiation can be done using:", options: ["Finite differences", "Interpolation formulas", "Taylor expansion", "All of the above"], answer: 3 },
+  { q: "Central difference formula is more accurate than:", options: ["Forward difference", "Backward difference", "Trapezoidal", "All of the above"], answer: 0 },
+  { q: "Richardson’s extrapolation is used to:", options: ["Improve accuracy", "Reduce round-off", "Stabilize algorithm", "None"], answer: 0 },
+  { q: "Jacobi and Gauss-Seidel methods are used for:", options: ["Nonlinear systems", "Linear systems", "ODEs", "Integration"], answer: 1 },
+  { q: "Gauss-Seidel method converges faster than:", options: ["Newton method", "Jacobi method", "Secant method", "Bisection"], answer: 1 },
+  { q: "The condition for convergence of iterative methods is:", options: ["Spectral radius < 1", "Determinant > 0", "Matrix symmetric", "All of the above"], answer: 0 },
+  { q: "Eigenvalues of a matrix can be approximated using:", options: ["Power method", "Newton method", "Gauss elimination", "Interpolation"], answer: 0 },
+  { q: "Stability of a numerical method means:", options: ["Errors do not grow uncontrollably", "High precision", "Fast convergence", "All of the above"], answer: 0 },
+  { q: "Condition number of a matrix indicates:", options: ["Accuracy", "Stability", "Sensitivity", "Error type"], answer: 2 },
+  { q: "Backward difference formula is used when:", options: ["Data points near the end", "Data points in middle", "Equally spaced points only", "None"], answer: 0 },
+  { q: "Error in Simpson’s rule is proportional to:", options: ["h²", "h⁴", "h³", "h"], answer: 1 },
+  { q: "Numerical stability is most important in:", options: ["ODE solvers", "Algebraic equations", "Integration", "Interpolation"], answer: 0 },
+  { q: "Gaussian quadrature is used for:", options: ["Accurate integration", "Differentiation", "Root finding", "Matrix inversion"], answer: 0 },
+
+  { q: "The secant method uses:", options: ["Two initial guesses", "Derivative", "Taylor expansion", "No approximation"], answer: 0 },
+  { q: "Which method does not require bracketing?", options: ["Bisection", "Regula Falsi", "Newton-Raphson", "False Position"], answer: 2 },
+  { q: "Which of these methods guarantees convergence?", options: ["Newton-Raphson", "Bisection", "Secant", "Iteration"], answer: 1 },
+  { q: "False position method is also called:", options: ["Regula Falsi", "Secant", "Interpolation", "Iteration"], answer: 0 },
+  { q: "Trapezoidal rule error decreases with:", options: ["Step size h²", "h", "h³", "1/h"], answer: 0 },
+  { q: "Euler’s method is:", options: ["Explicit", "Implicit", "Both", "None"], answer: 0 },
+  { q: "Backward Euler method is:", options: ["Explicit", "Implicit", "Both", "None"], answer: 1 },
+  { q: "Adaptive step-size methods are used in:", options: ["Root finding", "ODE solvers", "Interpolation", "Matrix equations"], answer: 1 },
+  { q: "Stiff equations are solved using:", options: ["Explicit Euler", "Implicit methods", "Bisection", "Jacobi"], answer: 1 },
+  { q: "Monte Carlo methods are based on:", options: ["Random sampling", "Deterministic formulas", "Finite differences", "Iteration"], answer: 0 },
+  { q: "Monte Carlo integration is useful in:", options: ["High-dimensional integrals", "Root finding", "Matrix factorization", "Differentiation"], answer: 0 },
+  { q: "Condition number close to 1 means:", options: ["Well-conditioned", "Ill-conditioned", "Unstable", "Random"], answer: 0 },
+  { q: "Error propagation is minimized by:", options: ["Stable algorithms", "Ill-conditioned systems", "High order errors", "Truncation"], answer: 0 },
+  { q: "LU decomposition factorizes matrix into:", options: ["Lower and Upper triangular", "Diagonal and Upper", "Unit and Orthogonal", "Inverse and Identity"], answer: 0 },
+  { q: "Cholesky decomposition is used when matrix is:", options: ["Symmetric positive definite", "Skew symmetric", "Diagonal", "Sparse"], answer: 0 },
+  { q: "Gauss-Jordan elimination reduces matrix to:", options: ["Row echelon form", "Diagonal form", "Reduced row echelon form", "Inverse"], answer: 2 },
+  { q: "Determinant of a matrix can be computed using:", options: ["LU decomposition", "Gauss elimination", "Cofactor expansion", "All of the above"], answer: 3 },
+  { q: "Error in Newton-Raphson is:", options: ["Linear", "Quadratic", "Cubic", "Exponential"], answer: 1 },
+  { q: "Order of convergence of Bisection method:", options: ["Linear", "Quadratic", "Cubic", "Superlinear"], answer: 0 },
+  { q: "Secant method order of convergence is:", options: ["Linear", "Quadratic", "Superlinear", "Exponential"], answer: 2 },
+  { q: "Which is the slowest root finding method?", options: ["Bisection", "Newton-Raphson", "Secant", "Regula Falsi"], answer: 0 },
+  { q: "Interpolation error decreases when:", options: ["More points used", "Less points used", "Random points", "None"], answer: 0 },
+  { q: "Spline interpolation uses:", options: ["Piecewise polynomials", "Taylor series", "Exponential functions", "Logarithmic"], answer: 0 },
+  { q: "Cubic spline ensures:", options: ["Smoothness in first and second derivative", "Only values match", "Linear fit", "Quadratic fit"], answer: 0 },
+  { q: "Numerical differentiation is less stable than:", options: ["Integration", "Root finding", "Matrix inversion", "Interpolation"], answer: 0 },
+  { q: "Central difference formula gives:", options: ["Higher accuracy", "Lower accuracy", "Same as forward", "Same as backward"], answer: 0 },
+  { q: "Orthogonal polynomials are used in:", options: ["Gaussian quadrature", "Newton method", "Runge-Kutta", "Jacobi"], answer: 0 },
+  { q: "Error term in Taylor expansion depends on:", options: ["Higher derivative", "Step size only", "Order of method only", "None"], answer: 0 },
+  { q: "Stability region is important for:", options: ["ODE solvers", "Root finding", "Interpolation", "Integration"], answer: 0 },
+  { q: "Machine epsilon represents:", options: ["Smallest round-off error", "Largest error", "Condition number", "Truncation error"], answer: 0 },
+  { q: "Iterative refinement is used in:", options: ["Improving linear system solution", "Interpolation", "ODE solving", "Root finding"], answer: 0 },
+  { q: "QR algorithm is used for:", options: ["Eigenvalues", "Integration", "Differentiation", "Root finding"], answer: 0 },
+  { q: "Jacobi iteration converges when matrix is:", options: ["Diagonally dominant", "Sparse", "Symmetric", "Ill-conditioned"], answer: 0 },
+  { q: "Gauss-Seidel fails if matrix is:", options: ["Diagonally dominant", "Ill-conditioned", "Positive definite", "Symmetric"], answer: 1 },
+  { q: "Floating point representation leads to:", options: ["Round-off errors", "Exact results", "No errors", "Infinite precision"], answer: 0 },
+  { q: "Numerical linear algebra deals with:", options: ["Matrix problems", "ODEs", "PDEs", "Interpolation"], answer: 0 },
+  { q: "Boundary value problems are solved using:", options: ["Shooting method", "Finite difference method", "Both", "None"], answer: 2 },
+  { q: "Finite element method is applied in:", options: ["PDEs", "Interpolation", "Root finding", "Algebra"], answer: 0 },
+  { q: "Finite difference method is based on:", options: ["Approximating derivatives", "Interpolation", "Integration", "Matrix factorization"], answer: 0 },
+  { q: "Stability analysis in PDEs is done using:", options: ["Von Neumann method", "Jacobi iteration", "Gauss elimination", "Euler method"], answer: 0 },
+  { q: "Consistency of finite difference scheme means:", options: ["Error tends to zero as h → 0", "Always exact", "Round-off free", "Stable"], answer: 0 },
+  { q: "A scheme is convergent if:", options: ["Stable and consistent", "Only stable", "Only consistent", "None"], answer: 0 },
+  { q: "Crank-Nicholson method is:", options: ["Implicit", "Explicit", "Both", "None"], answer: 0 },
+  { q: "Upwind scheme is used for:", options: ["Convection-diffusion equations", "Interpolation", "ODEs", "Matrix equations"], answer: 0 },
+  { q: "Numerical dispersion occurs in:", options: ["Wave equations", "ODEs", "Algebraic systems", "Integration"], answer: 0 },
+  { q: "Spectral methods use:", options: ["Global polynomials", "Finite differences", "Runge-Kutta", "Jacobi"], answer: 0 },
+  { q: "Fast Fourier Transform (FFT) is used in:", options: ["Spectral methods", "Root finding", "Integration", "Interpolation"], answer: 0 },
+  { q: "Round-off dominates when:", options: ["Step size is very small", "Step size is large", "No truncation", "No iterations"], answer: 0 },
+  { q: "Truncation error dominates when:", options: ["Step size is large", "Step size small", "Round-off high", "None"], answer: 0 },
+  { q: "Optimal step size balances:", options: ["Round-off and truncation error", "Iteration and stability", "Speed and memory", "None"], answer: 0 },
+  { q: "Runge phenomenon occurs in:", options: ["High degree polynomial interpolation", "Linear systems", "ODE solvers", "Matrix inversion"], answer: 0 },
+  { q: "Numerical PDEs often require:", options: ["Discretization", "Iteration", "Interpolation", "All of the above"], answer: 3 },
+  { q: "Order of accuracy indicates:", options: ["Rate at which error decreases", "Precision of digits", "Condition number", "Iteration speed"], answer: 0 },
+  { q: "Error norm measures:", options: ["Magnitude of error", "Direction", "Stability", "Condition"], answer: 0 },
+  { q: "Machine arithmetic may lead to:", options: ["Overflow/underflow", "Exact results", "Infinite precision", "All stable"], answer: 0 },
+  { q: "Iterative methods are preferred for:", options: ["Large sparse systems", "Small systems", "Exact symbolic solutions", "Interpolation"], answer: 0 },
+  { q: "Direct methods are preferred for:", options: ["Small dense systems", "Large sparse systems", "ODEs", "PDEs"], answer: 0 },
+  { q: "Adaptive quadrature adjusts:", options: ["Step size", "Function value", "Matrix condition", "Derivative"], answer: 0 },
+  { q: "Chebyshev polynomials are used in:", options: ["Minimizing interpolation error", "Matrix inversion", "ODE solving", "Round-off"], answer: 0 },
+  { q: "Double precision reduces:", options: ["Round-off error", "Truncation error", "Ill-conditioning", "All"], answer: 0 },
+  { q: "Sparse matrices are efficiently stored using:", options: ["Compressed formats", "Full storage", "Transpose", "Factorization"], answer: 0 },
+  { q: "Partial pivoting improves:", options: ["Stability of Gaussian elimination", "Speed of iteration", "Interpolation", "Integration"], answer: 0 },
+  { q: "Conditioning is property of:", options: ["Problem", "Algorithm", "Computer", "Method"], answer: 0 },
+  { q: "Stability is property of:", options: ["Algorithm", "Problem", "Matrix", "Derivative"], answer: 0 }
+];
+
+
+
+    let questions = [];
+    let current = 0;
+    const userAnswers = [];
+
+    function shuffleArray(arr) {
+      return arr.sort(() => Math.random() - 0.5);
+    }
+
+    function startQuiz(num) {
+      document.getElementById('welcome').classList.add('hidden');
+      document.getElementById('quiz').classList.remove('hidden');
+      document.getElementById('resultPage').classList.add('hidden');
+      questions = shuffleArray([...allQuestions]).slice(0, num);
+      current = 0;
+      renderQuestion(current);
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+    }
+
+    function renderQuestion(i) {
+      const q = questions[i];
+      const card = document.getElementById('card');
+      card.innerHTML = `
+        <div class="p-6 bg-white rounded-lg shadow-sm">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm text-gray-500">Question <span class="font-medium">${i+1}</span> of <span class="font-medium">${questions.length}</span></div>
+              <h2 class="mt-3 text-lg font-semibold text-gray-800">${escapeHtml(q.q)}</h2>
+            </div>
+          </div>
+          <div class="mt-5 space-y-3">
+            ${q.options.map((opt, idx) => {
+              const checked = userAnswers[i] === idx ? 'checked' : '';
+              return `
+                <label class="block border rounded-lg p-3 cursor-pointer hover:bg-gray-50 ${userAnswers[i]===idx? 'ring-2 ring-blue-200':''}">
+                  <input type="radio" name="q${i}" value="${idx}" class="mr-3" ${checked} onchange="selectOption(${i}, ${idx})" />
+                  <span class="align-middle">${escapeHtml(opt)}</span>
+                </label>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('prevBtn').disabled = i === 0;
+      document.getElementById('nextBtn').style.display = i === questions.length - 1 ? 'none' : 'inline-block';
+      document.getElementById('submitBtn').classList.toggle('hidden', i !== questions.length - 1);
+      document.getElementById('progress').innerText = `Q${i+1} / ${questions.length}`;
+    }
+
+    function selectOption(qIndex, optionIndex) {
+      userAnswers[qIndex] = optionIndex;
+    }
+
+    function nextQuestion() {
+      if (current < questions.length - 1) {
+        current++;
+        renderQuestion(current);
+      }
+    }
+
+    function prevQuestion() {
+      if (current > 0) {
+        current--;
+        renderQuestion(current);
+      }
+    }
+
+    function submitQuiz() {
+      let score = 0;
+      questions.forEach((q, idx) => {
+        if (userAnswers[idx] === q.answer) score++;
+      });
+
+      document.getElementById('quiz').classList.add('hidden');
+      document.getElementById('resultPage').classList.remove('hidden');
+
+      const percent = (score / questions.length) * 100;
+      let message = "Keep practicing! 💡";
+      if (percent >= 80) message = "🎉 Congratulations! Excellent performance!";
+      else if (percent >= 50) message = "👍 Good job! You passed.";
+      
+      document.getElementById('resultMessage').innerText = message;
+      document.getElementById('scoreText').innerText = `You scored ${score} out of ${questions.length} (${percent.toFixed(1)}%)`;
+    }
+
+    function goHome() {
+      document.getElementById('welcome').classList.remove('hidden');
+      document.getElementById('quiz').classList.add('hidden');
+      document.getElementById('resultPage').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
